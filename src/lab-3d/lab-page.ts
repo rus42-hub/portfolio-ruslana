@@ -60,6 +60,36 @@ function scrollTurn(frame: HTMLElement, viewer: Viewer) {
   schedule();
 }
 
+/** Home preview follows the mouse; touch scrolling and the project link stay native. */
+function hoverTurn(frame: HTMLElement, viewer: Viewer) {
+  const start = viewer.orbitStart;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  let x = 0, y = 0, targetX = 0, targetY = 0, previous = 0, pending = 0;
+  function draw(time: number) {
+    pending = 0;
+    const delta = previous ? Math.min(time - previous, 64) : 16;
+    x = smoothMotion(x, reduced() ? 0 : targetX, delta, false, 180);
+    y = smoothMotion(y, reduced() ? 0 : targetY, delta, false, 180);
+    viewer.orbit(start.angle + x * .7, Math.max(.05, Math.min(.95, start.height + y * .12)), start.zoom);
+    const moving = x !== targetX || y !== targetY;
+    previous = moving && !reduced() ? time : 0;
+    if (previous) schedule();
+  }
+  function schedule() { pending ||= requestAnimationFrame(draw); }
+  frame.addEventListener('pointermove', event => {
+    if (!finePointer.matches || reduced() || event.pointerType !== 'mouse') return;
+    const box = frame.getBoundingClientRect();
+    targetX = Math.max(-1, Math.min(1, (event.clientX - box.left) / box.width * 2 - 1));
+    targetY = Math.max(-1, Math.min(1, (event.clientY - box.top) / box.height * 2 - 1));
+    schedule();
+  });
+  frame.addEventListener('pointerleave', () => { targetX = targetY = 0; schedule(); });
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
+    targetX = targetY = 0; schedule();
+  });
+  schedule();
+}
+
 /** Option B: the section stays pinned while the scroll makes one full turn. */
 function pinnedTurn(frame: HTMLElement, viewer: Viewer) {
   const pin = frame.closest<HTMLElement>('[data-lab-pin]')!;
@@ -267,7 +297,7 @@ function galleryPlayer(frame: HTMLElement, viewer: Viewer) {
   requestAnimationFrame(tick);
 }
 
-const modes = { home: pinnedTurn, scroll: scrollTurn, pin: pinnedTurn, drag: dragTurn, path: cameraPath, gallery: galleryPlayer };
+const modes = { home: hoverTurn, scroll: scrollTurn, pin: pinnedTurn, drag: dragTurn, path: cameraPath, gallery: galleryPlayer };
 for (const frame of document.querySelectorAll<HTMLElement>('[data-lab-model]')) {
   let started = false;
   const start = () => {

@@ -32,20 +32,6 @@ const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-scroll
   });
   return { section, stage, frames, print: section.classList.contains('home-project-print'), travel: 0, headingScale: 1 };
 });
-const modelTracks = Array.from(document.querySelectorAll<HTMLElement>('.home-model-track'), track => ({
-  track, frame: track.querySelector<HTMLElement>('.home-model-composition')!
-}));
-if (modelTracks.length) watchScrollMotion((_delta, _snap, reduced) => {
-  for (const model of modelTracks) {
-    const { track, frame } = model;
-    const entering = Math.max(0, Math.min(1, track.getBoundingClientRect().top / window.innerHeight));
-    track.style.setProperty('--project-heading-scale', String(reduced ? 1 : 1 + entering * .18));
-    if (window.innerWidth >= 768) continue;
-    const top = (window.innerHeight - frame.offsetHeight) / 2;
-    track.style.setProperty('--model-pin-top', `${top}px`);
-  }
-  return false;
-});
 if (sections.length) watchScrollMotion((delta, snap, reduced) => {
   let moving = false;
   const mobile = window.innerWidth < 768;
@@ -63,7 +49,7 @@ if (sections.length) watchScrollMotion((delta, snap, reduced) => {
       if (print) {
         frame.style.setProperty('--poster-y', `${-travel * (mobile ? 14 : index === 1 ? 85 : 45)}px`);
         frame.style.setProperty('--poster-scale', String(mobile ? 1 : 1 - Math.abs(travel) * (index === 1 ? .05 : .12)));
-        frame.style.setProperty('--poster-rotation', `${mobile ? -travel * 2 : (index - 1) * 9 - travel * (index === 1 ? 3 : 6)}deg`);
+        frame.style.setProperty('--poster-rotation', `${mobile ? -travel * 2 : (index - 1) * 9 - travel * (index === 1 ? 4 : 6)}deg`);
       }
       // Keep the duplicate heading aligned with the page while its image moves.
       // The image's own mask clips the light outline to the exact paper edge.
